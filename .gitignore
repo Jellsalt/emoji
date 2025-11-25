@@ -114,3 +114,39 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# 以下是手动添加的Java相关忽略规则
+
+# Maven 输出目录
+target/
+*/target/
+
+# Eclipse 项目文件
+.classpath
+.project
+.settings/
+
+# IntelliJ IDEA 项目文件
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# 编译生成的类文件
+*.class
+
+# 打包文件
+*.jar
+*.war
+*.ear
+
+# 日志文件
+*.log
+
+# 本地配置文件（包含数据库密码等敏感信息）
+application-local.yml
+application-local.properties
+
+# 操作系统生成的文件
+.DS_Store
+Thumbs.db

@@ -1,0 +1,669 @@
+openapi: 3.0.3
+info:
+  title: Emoji Project API
+  description: 学生情绪跟踪系统API - 允许教授监控学生课堂反应
+  version: 1.0.0
+  contact:
+    name: emoji-project
+    email: fangxin0604@mail.ustc.edu.cn
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: 本地开发环境
+  - url: http://your-university-lab-server:8080/api/v1
+    description: 实验室测试环境
+  - url: /api/v1
+    description: 相对路径（用于灵活部署）
+
+paths:
+  # ==================== 认证模块 ====================
+  /auth/register:
+    post:
+      summary: 用户注册
+      tags:
+        - 认证
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: 注册成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+        "400":
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      summary: 用户登录
+      tags:
+        - 认证
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: 用户名或密码错误
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/password:
+    put:
+      summary: 修改密码
+      tags:
+        - 认证
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "200":
+          description: 密码修改成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  # ==================== 表情符号模块 ====================
+  /emoji/submit:
+    post:
+      summary: 提交表情反馈
+      tags:
+        - 表情反馈
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmojiSubmitRequest"
+      responses:
+        "201":
+          description: 表情反馈提交成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmojiSubmitResponse"
+        "400":
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /emoji/history:
+    get:
+      summary: 查看个人历史表情
+      tags:
+        - 表情反馈
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: course_id
+          in: query
+          description: 课程ID筛选
+          schema:
+            type: string
+        - name: start_date
+          in: query
+          description: 开始日期 (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          description: 结束日期 (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmojiHistoryResponse"
+
+  # ==================== 管理端模块 ====================
+  /admin/users:
+    get:
+      summary: 查看用户数据（管理员）
+      tags:
+        - 管理端
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: role
+          in: query
+          description: 按角色筛选
+          schema:
+            type: string
+            enum: [student, teacher, admin]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserListResponse"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/emoji/statistics:
+    get:
+      summary: 查看表情数据统计（管理员）
+      tags:
+        - 管理端
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: course_id
+          in: query
+          description: 课程ID筛选
+          schema:
+            type: string
+        - name: start_date
+          in: query
+          description: 开始日期
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          description: 结束日期
+          schema:
+            type: string
+            format: date
+        - name: group_by
+          in: query
+          schema:
+            type: string
+            enum: [hourly, daily, weekly]
+            default: daily
+      responses:
+        "200":
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmojiStatisticsResponse"
+
+  /admin/emoji/export:
+    get:
+      summary: 导出表情数据（管理员）
+      tags:
+        - 管理端
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: course_id
+          in: query
+          schema:
+            type: string
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, json]
+            default: csv
+      responses:
+        "200":
+          description: 导出文件
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: string
+                format: binary
+
+  # ==================== 课程管理模块 ====================
+  /courses:
+    get:
+      summary: 获取课程列表
+      tags:
+        - 课程
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseListResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # ========== 请求体模型 ==========
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - password
+        - email
+        - role
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          example: "zhangsan"
+        password:
+          type: string
+          minLength: 6
+          format: password
+          example: "mypassword123"
+        email:
+          type: string
+          format: email
+          example: "zhangsan@example.com"
+        role:
+          type: string
+          enum: [student, teacher, admin]
+          example: "student"
+
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          example: "zhangsan"
+        password:
+          type: string
+          format: password
+          example: "mypassword123"
+
+    ChangePasswordRequest:
+      type: object
+      required:
+        - old_password
+        - new_password
+      properties:
+        old_password:
+          type: string
+          format: password
+        new_password:
+          type: string
+          format: password
+          minLength: 6
+
+    EmojiSubmitRequest:
+      type: object
+      required:
+        - emoji_type
+        - course_id
+      properties:
+        emoji_type:
+          type: string
+          enum: [happy, neutral, sad, confused, excited]
+          example: "happy"
+        course_id:
+          type: string
+          example: "course_001"
+        session_id:
+          type: string
+          example: "session_20240101"
+        timestamp:
+          type: string
+          format: date-time
+
+    # ========== 响应体模型 ==========
+    SuccessResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "操作成功"
+
+    RegisterResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 201
+        message:
+          type: string
+          example: "注册成功"
+        data:
+          type: object
+          properties:
+            user_id:
+              type: string
+              example: "user_001"
+            username:
+              type: string
+              example: "zhangsan"
+            role:
+              type: string
+              example: "student"
+
+    LoginResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "登录成功"
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            user_id:
+              type: string
+              example: "user_001"
+            username:
+              type: string
+              example: "zhangsan"
+            role:
+              type: string
+              example: "student"
+
+    EmojiSubmitResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 201
+        message:
+          type: string
+          example: "表情反馈提交成功"
+        data:
+          type: object
+          properties:
+            feedback_id:
+              type: string
+              example: "feedback_001"
+            emoji_type:
+              type: string
+              example: "happy"
+            timestamp:
+              type: string
+              format: date-time
+
+    EmojiHistoryResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "获取成功"
+        data:
+          type: object
+          properties:
+            total_count:
+              type: integer
+              example: 100
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 20
+            records:
+              type: array
+              items:
+                type: object
+                properties:
+                  feedback_id:
+                    type: string
+                  emoji_type:
+                    type: string
+                  course_id:
+                    type: string
+                  course_name:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+
+    UserListResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "获取成功"
+        data:
+          type: object
+          properties:
+            total_count:
+              type: integer
+              example: 150
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 20
+            users:
+              type: array
+              items:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                  username:
+                    type: string
+                  email:
+                    type: string
+                  role:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+
+    EmojiStatisticsResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "获取成功"
+        data:
+          type: object
+          properties:
+            summary:
+              type: object
+              properties:
+                total_feedbacks:
+                  type: integer
+                  example: 1000
+                happy_percentage:
+                  type: number
+                  format: float
+                  example: 45.2
+                neutral_percentage:
+                  type: number
+                  format: float
+                  example: 30.1
+                sad_percentage:
+                  type: number
+                  format: float
+                  example: 15.7
+                confused_percentage:
+                  type: number
+                  format: float
+                  example: 6.3
+                excited_percentage:
+                  type: number
+                  format: float
+                  example: 2.7
+            trends:
+              type: array
+              items:
+                type: object
+                properties:
+                  time_period:
+                    type: string
+                    example: "2024-01-01"
+                  happy_count:
+                    type: integer
+                    example: 23
+                  neutral_count:
+                    type: integer
+                    example: 15
+                  sad_count:
+                    type: integer
+                    example: 8
+                  confused_count:
+                    type: integer
+                    example: 3
+                  excited_count:
+                    type: integer
+                    example: 1
+
+    CourseListResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "获取成功"
+        data:
+          type: object
+          properties:
+            courses:
+              type: array
+              items:
+                type: object
+                properties:
+                  course_id:
+                    type: string
+                    example: "course_001"
+                  course_name:
+                    type: string
+                    example: "软件工程"
+                  teacher_name:
+                    type: string
+                    example: "王教授"
+                  schedule:
+                    type: string
+                    example: "周一 10:00-12:00"
+                  current_session:
+                    type: string
+                    example: "session_20240101"
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: "错误描述"
+        details:
+          type: object
+          additionalProperties:
+            type: string
+
+  responses:
+    UnauthorizedError:
+      description: 未认证或Token无效
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: 权限不足
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+tags:
+  - name: 认证
+    description: 用户注册、登录、密码管理
+  - name: 表情反馈
+    description: 表情符号的提交和查询
+  - name: 管理端
+    description: 管理员专用功能
+  - name: 课程
+    description: 课程相关信息
