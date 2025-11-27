@@ -6,7 +6,7 @@
 | ---------------- | ---------- |
 | course           | 课程表     |
 | course_selection | 选课关系表 |
-| cmoj1_record     | 选课关系表 |
+| emoji_record     | 表情记录表 |
 | user             | 用户表     |
 
 ## course（课程表）
@@ -27,7 +27,7 @@
 | student_id | 学生ID   | bigint   | NULL | NO   | NULL   | bigint   |
 | course_id  | 课程ID   | bigint   | NULL | NO   | NULL   | bigint   |
 
-## cmoj1_record（选课关系表）
+## emoji_record（表情记录表）
 
 | 字段名            | 字段注释   | 数据类型 | 长度 | 可空 | 默认值            | 完整类型    |
 | ----------------- | ---------- | -------- | ---- | ---- | ----------------- | ----------- |
