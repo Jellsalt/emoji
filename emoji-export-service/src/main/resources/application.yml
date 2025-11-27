@@ -1,0 +1,21 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: export-service
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+# 导出配置
+export:
+  file:
+    base-path: ./export-files/
+    keep-days: 7
+
+# 日志配置
+logging:
+  level:
+    com.emoji.export: debug

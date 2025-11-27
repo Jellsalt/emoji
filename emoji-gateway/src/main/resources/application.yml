@@ -1,0 +1,71 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: emoji-gateway
+  cloud:
+    gateway:
+      routes:
+        # 用户服务路由 - 公开接口（无需认证）
+        - id: user-service-public
+          uri: http://localhost:8081
+          predicates:
+            - Path=/user/login,/user/register
+          filters:
+            - StripPrefix=0
+        
+        # 用户服务路由 - 需要认证
+        - id: user-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/user/**
+          filters:
+            - StripPrefix=0
+            - name: AuthFilter
+        
+        # 表情服务路由
+        - id: emoji-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/emoji/**
+          filters:
+            - StripPrefix=0
+            - name: AuthFilter
+        
+        # 管理服务路由
+        - id: admin-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/admin/**
+          filters:
+            - StripPrefix=0
+            - name: AuthFilter
+
+        # 导出服务路由
+        - id: export-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/export/**
+          filters:
+            - StripPrefix=0
+            - name: AuthFilter
+
+      # default-filters:
+      #   - name: LoggingFilter
+
+# 日志配置
+logging:
+  level:
+    com.emoji.gateway: debug
+    org.springframework.cloud.gateway: debug
+
+# 健康检查
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gatway
+  endpoint:
+    health:
+      show-details: always
